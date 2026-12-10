@@ -330,7 +330,10 @@ class MongodbDriver(AbstractDriver):
                     raise
         
 
-        self.result_doc['before']=self.get_server_status()
+        # The first command opens the first pool connection, and its host lookup can fail
+        # transiently while every worker starts at once. pymongo's monitors retry their own
+        # lookups, but a failed checkout here raises AutoReconnect and ends the worker.
+        self.result_doc['before'] = self._retry_operation(self.get_server_status, "initial serverStatus")
 
         # set default writeConcern on the database
         
